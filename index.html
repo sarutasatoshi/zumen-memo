@@ -235,7 +235,7 @@
 <div class="modal" id="settings" hidden>
   <div class="panel">
     <h2>⚙ 設定</h2>
-    <label class="f">印の色の意味</label>
+    <label class="f">印の色の意味（自由に入力できます）</label>
     <div class="row2" style="align-items:center"><span class="num" style="background:var(--red);width:24px;height:24px;flex:none"></span><input id="sL0"></div>
     <div class="row2" style="align-items:center;margin-top:6px"><span class="num" style="background:var(--blue);width:24px;height:24px;flex:none"></span><input id="sL1"></div>
     <div class="row2" style="align-items:center;margin-top:6px"><span class="num" style="background:var(--green);width:24px;height:24px;flex:none"></span><input id="sL2"></div>
@@ -677,7 +677,18 @@ function updateColorBtns() {
     b.querySelector('.nm').textContent = cfg.legend[+b.dataset.c] || CNAME[+b.dataset.c];
   });
 }
-document.querySelectorAll('.cbtn').forEach(b => b.addEventListener('click', () => { cfg.color = +b.dataset.c; saveCfg(); updateColorBtns(); }));
+// 選んでいる色をもう一度タップすると、その色の意味を入力できる
+document.querySelectorAll('.cbtn').forEach(b => b.addEventListener('click', () => {
+  const c = +b.dataset.c;
+  if (cfg.color === c) return renameColor(c);
+  cfg.color = c; saveCfg(); updateColorBtns(); toast(`${CNAME[c]}：${cfg.legend[c]}（もう一度タップで名前を変更）`, 1800);
+}));
+function renameColor(c) {
+  const v = prompt(`${CNAME[c]}の印の意味を入力してください`, cfg.legend[c]); if (v == null) return;
+  cfg.legend[c] = v.trim() || CNAME[c]; saveCfg(); updateColorBtns();
+  if (mk) renderMarkSheet();
+  toast(`${CNAME[c]}＝「${cfg.legend[c]}」にしました`);
+}
 function renderMarks() {
   const box = $('#marks'); box.innerHTML = '';
   const sh = curSheet(); if (!sh) return;
@@ -818,6 +829,7 @@ function openMenuButtons() {
   add('＋ 図面を追加', 'PDF・撮影・写真・間取りから', () => { $('#menuSheet').hidden = true; addSheetMenu(); });
   const sh = curSheet();
   if (sh) add(`⚙ 「${sh.name}」の名前変更・削除`, sh.room ? '間取りを直すこともできます' : '', () => { $('#menuSheet').hidden = true; sheetMenu(sh); });
+  add('🎨 色の意味を変える', `いま：赤＝${cfg.legend[0]}　青＝${cfg.legend[1]}　緑＝${cfg.legend[2]}`, () => { $('#menuSheet').hidden = true; openSettings(); });
 }
 $('#menuBtn').addEventListener('click', () => openMenu(false));
 $('#fSite').addEventListener('input', e => { doc.site = e.target.value; $('#hTitle').textContent = doc.site || '（現場名なし）'; touchLater(); });
@@ -827,17 +839,18 @@ $('#menuClose').addEventListener('click', () => { $('#menuSheet').hidden = true;
 $('#menuOut').addEventListener('click', () => { $('#menuSheet').hidden = true; touch(); makeOutputs(); });
 
 /* ================= 設定 ================= */
-$('#setBtn').addEventListener('click', () => {
+function openSettings() {
   [0, 1, 2].forEach(i => { $('#sL' + i).value = cfg.legend[i]; });
   $('#sAuthor').value = cfg.author || ''; $('#sSave').checked = !!cfg.saveShot;
   $('#settings').hidden = false;
-});
+}
+$('#setBtn').addEventListener('click', openSettings);
 [0, 1, 2].forEach(i => $('#sL' + i).addEventListener('input', e => { cfg.legend[i] = e.target.value; saveCfg(); }));
 $('#sAuthor').addEventListener('input', e => { cfg.author = e.target.value; saveCfg(); });
 $('#sSave').addEventListener('change', e => { cfg.saveShot = e.target.checked; saveCfg(); });
 $('#sClose').addEventListener('click', () => {
   [0, 1, 2].forEach(i => { if (!cfg.legend[i].trim()) cfg.legend[i] = CNAME[i]; }); saveCfg();
-  $('#settings').hidden = true; updateColorBtns();
+  $('#settings').hidden = true; updateColorBtns(); openMenuButtons();
 });
 
 /* ================= 間取りを作る ================= */
