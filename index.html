@@ -1336,7 +1336,7 @@ async function buildXlsx(markedList) {
       const chunks = []; for (let p = 0; p < Math.max(1, m.photos.length); p += 3) chunks.push(m.photos.slice(p, p + 3));
       chunks.forEach((ph, ci) => {
         const r = rows.length + 1;
-        const textLines = (m.text || '').split(/\r?\n/).reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 22)), 0);
+        const textLines = (m.text || '').split(/\r?\n/).reduce((a, t) => a + Math.max(1, Math.ceil(t.length / 22)), 0) + (m.label ? 1 : 0);
         const ht = ph.length ? 110 : Math.max(22, textLines * 14 + 8);
         const cs = [
           cell(r, 0, T.no[m.c], ci ? null : i + 1), cell(r, 1, T.kind[m.c], ci ? null : cfg.legend[m.c]),
